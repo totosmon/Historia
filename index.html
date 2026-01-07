@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#292524">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Russian Revolutions">
+    <meta name="description" content="Interactive comparative analysis of the Russian Revolutions: 1905, February 1917, and October 1917">
+    
+    <title>Russian Revolutions: Comparative Analysis</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Apple Touch Icons -->
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png">
+    
+    <!-- Splash screens for iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --bg-paper: #fdfbf7;
+            --bg-dark: #292524;
+            --text-primary: #1c1917;
+            --text-secondary: #57534e;
+            --text-muted: #a8a29e;
+            --accent-amber: #d97706;
+            --accent-amber-light: #fef3c7;
+            --accent-blue: #1d4ed8;
+            --accent-blue-light: #dbeafe;
+            --accent-red: #b91c1c;
+            --accent-red-light: #fee2e2;
+            --border-light: #e7e5e4;
+            --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --safe-area-top: env(safe-area-inset-top, 0px);
+            --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-paper);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            padding-bottom: var(--safe-area-bottom);
+        }
+
+        .serif { font-family: 'Merriweather', Georgia, serif; }
+
+        /* Header */
+        .app-header {
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #44403c 100%);
+            color: var(--bg-paper);
+            padding: calc(var(--safe-area-top) + 20px) 20px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .app-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.5;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .app-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            letter-spacing: -0.02em;
+        }
+
+        .app-subtitle {
+            font-size: 0.875rem;
+            color: #a8a29e;
+            font-style: italic;
+        }
+
+        /* Navigation */
+        .mode-nav {
+            background: white;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow-md);
+        }
+
+        .mode-buttons {
+            display: flex;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 16px 12px;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-bottom: 3px solid transparent;
+            text-align: center;
+        }
+
+        .mode-btn.active-feb {
+            color: var(--accent-blue);
+            border-bottom-color: var(--accent-blue);
+            background: #f8fafc;
+        }
+
+        .mode-btn.active-oct {
+            color: var(--accent-red);
+            border-bottom-color: var(--accent-red);
+            background: #fef2f2;
+        }
+
+        .mode-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Main Content */
+        .main-content {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+            padding-bottom: calc(20px + var(--safe-area-bottom));
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* Context Card */
+        .context-card {
+            border-left: 4px solid var(--bg-dark);
+        }
+
+        .context-text {
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        /* Chart */
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            margin: 0 -10px;
+        }
+
+        .chart-legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .legend-item {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .legend-1905 {
+            background: var(--accent-amber-light);
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .legend-feb {
+            background: var(--accent-blue-light);
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        .legend-oct {
+            background: var(--accent-red-light);
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        /* Tabs */
+        .tabs-container {
+            display: flex;
+            background: #f5f5f4;
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 16px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px 8px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: var(--text-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tab-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Content Sections */
+        .content-section {
+            background: #fafaf9;
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border-light);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+        }
+
+        .content-list {
+            list-style: none;
+        }
+
+        .content-list li {
+            position: relative;
+            padding-left: 16px;
+            margin-bottom: 10px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .content-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 8px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-muted);
+        }
+
+        .content-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Timeline */
+        .timeline-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 500px) {
+            .timeline-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .timeline-column {
+            position: relative;
+        }
+
+        .timeline-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            text-align: center;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid currentColor;
+        }
+
+        .timeline-title.amber { color: var(--accent-amber); }
+        .timeline-title.blue { color: var(--accent-blue); }
+        .timeline-title.red { color: var(--accent-red); }
+
+        .timeline-events {
+            position: relative;
+        }
+
+        .timeline-event {
+            position: relative;
+            padding-left: 20px;
+            padding-bottom: 16px;
+            border-left: 2px solid var(--border-light);
+        }
+
+        .timeline-event.amber { border-color: #fcd34d; }
+        .timeline-event.blue { border-color: #93c5fd; }
+        .timeline-event.red { border-color: #fca5a5; }
+
+        .timeline-event:last-child {
+            padding-bottom: 0;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -7px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .timeline-dot.amber { background: var(--accent-amber); }
+        .timeline-dot.blue { background: var(--accent-blue); }
+        .timeline-dot.red { background: var(--accent-red); }
+
+        .timeline-event-title {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .timeline-event-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Install Banner */
+        .install-banner {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #44403c 100%);
+            color: white;
+            padding: 16px 20px;
+            padding-bottom: calc(16px + var(--safe-area-bottom));
+            z-index: 1000;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+        }
+
+        .install-banner.show {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .install-text {
+            flex: 1;
+        }
+
+        .install-title {
+            font-weight: 600;
+            font-size: 0.9375rem;
+        }
+
+        .install-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .install-btn {
+            padding: 10px 20px;
+            background: white;
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .install-btn:active {
+            transform: scale(0.96);
+        }
+
+        .dismiss-btn {
+            padding: 8px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1.25rem;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        /* Offline indicator */
+        .offline-indicator {
+            display: none;
+            position: fixed;
+            top: var(--safe-area-top);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ef4444;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 0 0 8px 8px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            z-index: 200;
+        }
+
+        .offline-indicator.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Offline Indicator -->
+    <div class="offline-indicator" id="offlineIndicator">
+        📶 You're offline - Using cached data
+    </div>
+
+    <!-- Header -->
+    <header class="app-header">
+        <div class="header-content">
+            <h1 class="app-title serif">Russian Revolutions</h1>
+            <p class="app-subtitle">Comparative Analysis: 1905 • February 1917 • October 1917</p>
+        </div>
+    </header>
+
+    <!-- Mode Navigation -->
+    <nav class="mode-nav">
+        <div class="mode-buttons">
+            <button class="mode-btn active-feb" id="btnFeb" onclick="switchMode('feb')">
+                1905 vs. February 1917
+            </button>
+            <button class="mode-btn" id="btnOct" onclick="switchMode('oct')">
+                1905 vs. October 1917
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Context Card -->
+        <div class="card context-card animate-in">
+            <div class="card-body">
+                <p class="context-text" id="contextText">
+                    The 1905 Revolution is often called the "Great Dress Rehearsal" for 1917. By comparing 1905 to the February Revolution, we see how the loss of army loyalty doomed the Tsar. By comparing it to October, we see the shift from spontaneous uprising to organized coup.
+                </p>
+            </div>
+        </div>
+
+        <!-- Chart Card -->
+        <div class="card animate-in" style="animation-delay: 0.1s">
+            <div class="card-header">
+                <h2 class="card-title">📊 Revolutionary Profile</h2>
+                <p class="card-subtitle">Comparing the structural nature of the events</p>
+            </div>
+            <div class="card-body">
+                <div class="chart-wrapper">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+                <div class="chart-legend">
+                    <div class="legend-item legend-1905">1905 Revolution</div>
+                    <div class="legend-item legend-feb" id="legendSecond">February 1917</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Details Card -->
+        <div class="card animate-in" style="animation-delay: 0.2s">
+            <div class="card-header">
+                <h2 class="card-title serif" id="detailTitle">Causes & Triggers</h2>
+            </div>
+            <div class="card-body">
+                <!-- Tabs -->
+                <div class="tabs-container">
+                    <button class="tab-btn active" data-tab="causes" onclick="updateDetails('causes')">Causes</button>
+                    <button class="tab-btn" data-tab="course" onclick="updateDetails('course')">Course</button>
+                    <button class="tab-btn" data-tab="efforts" onclick="updateDetails('efforts')">Results</button>
+                </div>
+
+                <!-- Similarities -->
+                <div class="content-section">
+                    <div class="section-header">
+                        🔗 Similarities
+                    </div>
+                    <ul class="content-list" id="simList"></ul>
+                </div>
+
+                <!-- Differences -->
+                <div class="content-section">
+                    <div class="section-header">
+                        ⚡ Differences
+                    </div>
+                    <ul class="content-list" id="diffList"></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timeline Card -->
+        <div class="card animate-in" style="animation-delay: 0.3s">
+            <div class="card-header">
+                <h2 class="card-title serif">Course of Events</h2>
+                <p class="card-subtitle">Side-by-side timeline comparison</p>
+            </div>
+            <div class="card-body">
+                <div class="timeline-grid">
+                    <!-- 1905 Column (always visible) -->
+                    <div class="timeline-column">
+                        <h3 class="timeline-title amber">1905 Revolution</h3>
+                        <div class="timeline-events">
+                            <div class="timeline-event amber">
+                                <div class="timeline-dot amber"></div>
+                                <div class="timeline-event-title">Bloody Sunday (Jan)</div>
+                                <div class="timeline-event-desc">Peaceful protestors fired upon. Image of "Little Father" Tsar shattered.</div>
+                            </div>
+                            <div class="timeline-event amber">
+                                <div class="timeline-dot amber"></div>
+                                <div class="timeline-event-title">Summer Unrest</div>
+                                <div class="timeline-event-desc">Potemkin Mutiny, peasant land seizures, St. Petersburg Soviet forms.</div>
+                            </div>
+                            <div class="timeline-event amber">
+                                <div class="timeline-dot amber"></div>
+                                <div class="timeline-event-title">October Manifesto</div>
+                                <div class="timeline-event-desc">Tsar promises civil liberties and a Duma. Liberals split.</div>
+                            </div>
+                            <div class="timeline-event amber">
+                                <div class="timeline-dot amber"></div>
+                                <div class="timeline-event-title">Crushing (Dec)</div>
+                                <div class="timeline-event-desc">Loyal army returns to crush the Moscow uprising.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Column -->
+                    <div class="timeline-column" id="timelineCol2"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner">
+        <div class="install-text">
+            <div class="install-title">Install this app</div>
+            <div class="install-subtitle">Add to your home screen for easy access</div>
+        </div>
+        <button class="install-btn" id="installBtn">Install</button>
+        <button class="dismiss-btn" id="dismissBtn">×</button>
+    </div>
+
+    <script>
+        // State
+        const state = {
+            mode: 'feb',
+            tab: 'causes'
+        };
+
+        // Data
+        const dataStore = {
+            comparison_1905_feb: {
+                radar: {
+                    labels: ['Army Mutiny', 'Spontaneity', 'Worker Participation', 'Political Organization', 'Violence Level'],
+                    dataset1: [2, 9, 8, 4, 6],
+                    dataset2: [9, 10, 9, 3, 4]
+                },
+                details: {
+                    causes: {
+                        sim: [
+                            "War Weariness: Both triggered by military failure (Russo-Japanese War vs WWI).",
+                            "Economic Hardship: Food shortages and poor working conditions.",
+                            "Political Demand: Desire for representative government and end to autocracy."
+                        ],
+                        diff: [
+                            "Scale of War: WWI created far worse conditions and casualties than 1904-05.",
+                            "Rasputin Factor: 1917 featured specific hatred for the Tsarina and Rasputin.",
+                            "Army Loyalty: In 1905, the army largely remained loyal. In Feb 1917, the Petrograd garrison mutinied."
+                        ]
+                    },
+                    course: {
+                        sim: [
+                            "Started with strikes and street demonstrations.",
+                            "Formation of Soviets (Workers' Councils) played a role.",
+                            "Started in the capital (St. Petersburg/Petrograd)."
+                        ],
+                        diff: [
+                            "Duration: Feb 1917 was rapid (days) leading to abdication; 1905 lasted nearly a year.",
+                            "Outcome: 1905 ended with Tsar promising reform; Feb 1917 ended with the Tsar's fall.",
+                            "Leadership: Feb 1917 arguably even more spontaneous/leaderless than 1905 initially."
+                        ]
+                    },
+                    efforts: {
+                        sim: [
+                            "Resulted in increased political freedom (briefly).",
+                            "Establishment of new political bodies (Duma vs Provisional Govt)."
+                        ],
+                        diff: [
+                            "Regime: 1905 preserved the Monarchy (Constitutional); Feb 1917 created a Republic (Dual Power).",
+                            "Social Change: 1905 reforms were often rolled back; Feb 1917 completely upended the social order.",
+                            "The Sovereign: Nicholas II remained in power in 1905; he abdicated in 1917."
+                        ]
+                    }
+                },
+                timeline: {
+                    title: "February 1917",
+                    colorClass: "blue",
+                    events: [
+                        { title: "Int'l Women's Day", desc: "Women protest bread shortages; workers join. Spontaneous start." },
+                        { title: "General Strike", desc: "Petrograd paralyzed. Police cannot control crowds." },
+                        { title: "The Turning Point", desc: "Soldiers refuse orders to shoot and join the crowds." },
+                        { title: "Abdication", desc: "Generals advise Nicholas II to quit. Romanov rule ends." }
+                    ]
+                }
+            },
+            comparison_1905_oct: {
+                radar: {
+                    labels: ['Army Mutiny', 'Spontaneity', 'Worker Participation', 'Political Organization', 'Violence Level'],
+                    dataset1: [2, 9, 8, 4, 6],
+                    dataset2: [7, 2, 7, 10, 5]
+                },
+                details: {
+                    causes: {
+                        sim: [
+                            "Dissatisfaction with the current government (Tsar vs Provisional Govt).",
+                            "Land Question: Peasants still demanded land redistribution.",
+                            "War: Continued involvement in war drove unrest."
+                        ],
+                        diff: [
+                            "Target: 1905 against Autocracy; Oct 1917 against the 'Bourgeois' Provisional Government.",
+                            "Ideology: Oct 1917 driven by specific Marxist-Leninist ideology; 1905 was a broad coalition.",
+                            "Kornilov Affair: A specific trigger for Oct 1917 that armed the Bolsheviks."
+                        ]
+                    },
+                    course: {
+                        sim: [
+                            "Use of General Strike tactics (railways, communications).",
+                            "Central role of the Petrograd Soviet."
+                        ],
+                        diff: [
+                            "Spontaneity vs Plan: 1905 was chaotic/spontaneous; Oct 1917 was a carefully planned military coup.",
+                            "Participants: 1905 involved masses; Oct 1917 carried out by smaller, disciplined Red Guards.",
+                            "Bloodiness: Oct 1917 seizure was surprisingly bloodless compared to 1905 street fighting."
+                        ]
+                    },
+                    efforts: {
+                        sim: [
+                            "Radical change in governance structures.",
+                            "Immediate promise of peace (Treaty of Portsmouth vs Treaty of Brest-Litovsk)."
+                        ],
+                        diff: [
+                            "System: 1905 led to 'Sham Democracy'; Oct 1917 led to Communist State.",
+                            "Economy: 1905 Capitalist structure remained; Oct 1917 began nationalization.",
+                            "Legacy: 1905 failed to hold power; Oct 1917 established the USSR lasting 74 years."
+                        ]
+                    }
+                },
+                timeline: {
+                    title: "October 1917",
+                    colorClass: "red",
+                    events: [
+                        { title: "Lenin Returns (April)", desc: "Issues April Theses: 'All Power to the Soviets'." },
+                        { title: "Bolshevik Majority", desc: "By Sept, Bolsheviks win majorities in Petrograd & Moscow Soviets." },
+                        { title: "The Planning", desc: "Trotsky organizes the Military Revolutionary Committee." },
+                        { title: "The Seizure (Oct 25)", desc: "Red Guards seize bridges, telegraphs, and Winter Palace." }
+                    ]
+                }
+            }
+        };
+
+        // Chart
+        let chart;
+
+        function initChart() {
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: dataStore.comparison_1905_feb.radar.labels,
+                    datasets: [
+                        {
+                            label: '1905 Revolution',
+                            data: dataStore.comparison_1905_feb.radar.dataset1,
+                            fill: true,
+                            backgroundColor: 'rgba(217, 119, 6, 0.2)',
+                            borderColor: 'rgb(217, 119, 6)',
+                            pointBackgroundColor: 'rgb(217, 119, 6)',
+                            pointBorderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'February 1917',
+                            data: dataStore.comparison_1905_feb.radar.dataset2,
+                            fill: true,
+                            backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                            borderColor: 'rgb(37, 99, 235)',
+                            pointBackgroundColor: 'rgb(37, 99, 235)',
+                            pointBorderColor: '#fff',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 10,
+                            ticks: {
+                                stepSize: 2,
+                                font: { size: 10 }
+                            },
+                            pointLabels: {
+                                font: { size: 11, family: 'Inter' }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function switchMode(mode) {
+            state.mode = mode;
+            const btnFeb = document.getElementById('btnFeb');
+            const btnOct = document.getElementById('btnOct');
+            const legend = document.getElementById('legendSecond');
+            const data = mode === 'feb' ? dataStore.comparison_1905_feb : dataStore.comparison_1905_oct;
+
+            btnFeb.className = mode === 'feb' ? 'mode-btn active-feb' : 'mode-btn';
+            btnOct.className = mode === 'oct' ? 'mode-btn active-oct' : 'mode-btn';
+
+            if (mode === 'feb') {
+                legend.className = 'legend-item legend-feb';
+                legend.textContent = 'February 1917';
+                chart.data.datasets[1].backgroundColor = 'rgba(37, 99, 235, 0.2)';
+                chart.data.datasets[1].borderColor = 'rgb(37, 99, 235)';
+                chart.data.datasets[1].pointBackgroundColor = 'rgb(37, 99, 235)';
+            } else {
+                legend.className = 'legend-item legend-oct';
+                legend.textContent = 'October 1917';
+                chart.data.datasets[1].backgroundColor = 'rgba(185, 28, 28, 0.2)';
+                chart.data.datasets[1].borderColor = 'rgb(185, 28, 28)';
+                chart.data.datasets[1].pointBackgroundColor = 'rgb(185, 28, 28)';
+            }
+
+            chart.data.datasets[1].data = data.radar.dataset2;
+            chart.update();
+
+            updateDetails(state.tab);
+            updateTimeline();
+        }
+
+        function updateDetails(tab) {
+            state.tab = tab;
+            const data = state.mode === 'feb' ? dataStore.comparison_1905_feb.details : dataStore.comparison_1905_oct.details;
+            const titles = { causes: 'Causes & Triggers', course: 'Course of Events', efforts: 'Results & Consequences' };
+
+            document.getElementById('detailTitle').textContent = titles[tab];
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = btn.dataset.tab === tab ? 'tab-btn active' : 'tab-btn';
+            });
+
+            document.getElementById('simList').innerHTML = data[tab].sim.map(item => `<li>${item}</li>`).join('');
+            document.getElementById('diffList').innerHTML = data[tab].diff.map(item => `<li>${item}</li>`).join('');
+        }
+
+        function updateTimeline() {
+            const timeline = state.mode === 'feb' ? dataStore.comparison_1905_feb.timeline : dataStore.comparison_1905_oct.timeline;
+            const container = document.getElementById('timelineCol2');
+
+            container.innerHTML = `
+                <h3 class="timeline-title ${timeline.colorClass}">${timeline.title}</h3>
+                <div class="timeline-events">
+                    ${timeline.events.map(evt => `
+                        <div class="timeline-event ${timeline.colorClass}">
+                            <div class="timeline-dot ${timeline.colorClass}"></div>
+                            <div class="timeline-event-title">${evt.title}</div>
+                            <div class="timeline-event-desc">${evt.desc}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // PWA Install
+        let deferredPrompt;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBanner').classList.add('show');
+        });
+
+        document.getElementById('installBtn').addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                document.getElementById('installBanner').classList.remove('show');
+            }
+        });
+
+        document.getElementById('dismissBtn').addEventListener('click', () => {
+            document.getElementById('installBanner').classList.remove('show');
+        });
+
+        // Offline detection
+        window.addEventListener('online', () => {
+            document.getElementById('offlineIndicator').classList.remove('show');
+        });
+
+        window.addEventListener('offline', () => {
+            document.getElementById('offlineIndicator').classList.add('show');
+        });
+
+        // Init
+        window.onload = function() {
+            initChart();
+            updateDetails('causes');
+            updateTimeline();
+
+            // Register service worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('SW registration failed:', err));
+            }
+        };
+    </script>
+</body>
+</html>
